@@ -1,0 +1,138 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-data
+  namespace: kubeai-automation
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Non-DB secret (auth + encryption key). DB creds come from db-n8n (09-database).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: n8n-auth
+  namespace: kubeai-automation
+type: Opaque
+stringData:
+  # Dev-only. Rotate and move to a real secret store before any real use.
+  N8N_BASIC_AUTH_USER: "admin"
+  N8N_BASIC_AUTH_PASSWORD: "change-me-in-prod"
+  N8N_ENCRYPTION_KEY: "local-dev-encryption-key-32-chars"
+  # Shared token between n8n and the AI bridge. The bridge requires this in the
+  # X-KubeAI-Token header. n8n injects it from here on every HTTP Request node.
+  KUBEAI_BRIDGE_TOKEN: "dev-token-swap-me"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n8n
+  namespace: kubeai-automation
+  labels:
+    app: n8n
+spec:º
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: n8n
+  template:
+    metadata:
+      labels:
+        app: n8n
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: n8n
+          image: docker.n8n.io/n8nio/n8n:1.121.0
+          ports:
+            - name: http
+              containerPort: 5678
+          # DB settings from 09-database/secrets.yaml → Secret db-n8n
+          envFrom:
+            - secretRef:
+                name: db-n8n
+            - secretRef:
+                name: n8n-auth
+          env:
+            - name: N8N_HOST
+              value: "n8n.kubeai.local"
+            - name: N8N_PORT
+              value: "5678"
+            - name: N8N_PROTOCOL
+              value: "http"
+            - name: WEBHOOK_URL
+              value: "http://n8n.kubeai.local/"
+            - name: GENERIC_TIMEZONE
+              value: "UTC"
+            - name: N8N_BASIC_AUTH_ACTIVE
+              value: "true"
+            - name: EXECUTIONS_DATA_PRUNE
+              value: "true"
+            - name: EXECUTIONS_DATA_MAX_AGE
+              value: "168" # hours = 7 days
+          volumeMounts:
+            - name: data
+              mountPath: /home/node/.n8n
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: n8n-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+  namespace: kubeai-automation
+spec:
+  type: ClusterIP
+  selector:
+    app: n8n
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5678
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: n8n
+  namespace: kubeai-automation
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: n8n.kubeai.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: n8n
+                port:
+                  number: 80

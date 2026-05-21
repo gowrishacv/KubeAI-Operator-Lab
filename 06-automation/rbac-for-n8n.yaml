@@ -1,0 +1,12 @@
+# DEPRECATED: not needed in the v2 architecture.
+#
+# In v1, n8n called kubectl directly via its Execute Command node. That required
+# n8n to have a ServiceAccount with RBAC to the API server.
+#
+# In v2, execution is colocated with the guardrail in the AI bridge. n8n only
+# makes HTTP calls to the bridge. It needs zero cluster privileges.
+#
+# This file is kept as an empty placeholder so old runbooks that reference it
+# don't fail loudly. See 05-ai/k8s/rbac.yaml for the bridge's RBAC instead.
+---
+# (no resources)

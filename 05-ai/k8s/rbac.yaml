@@ -1,0 +1,66 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-bridge
+  namespace: kubeai-ai
+---
+# Read everywhere in the kubeai-* zones, but only scoped mutations in kubeai-app.
+# We deliberately do NOT grant cluster-admin, namespace/create, delete, or exec rights.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubeai-bridge-read
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events", "namespaces", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubeai-bridge-scoped-mutator
+  namespace: kubeai-app
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["patch", "update"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-bridge-read
+subjects:
+  - kind: ServiceAccount
+    name: ai-bridge
+    namespace: kubeai-ai
+roleRef:
+  kind: ClusterRole
+  name: kubeai-bridge-read
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ai-bridge-mutate
+  namespace: kubeai-app
+subjects:
+  - kind: ServiceAccount
+    name: ai-bridge
+    namespace: kubeai-ai
+roleRef:
+  kind: Role
+  name: kubeai-bridge-scoped-mutator
+  apiGroup: rbac.authorization.k8s.io

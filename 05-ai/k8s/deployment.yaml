@@ -1,0 +1,127 @@
+---
+# Shared bridge token. In production: SealedSecret or ExternalSecret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ai-bridge-secrets
+  namespace: kubeai-ai
+type: Opaque
+stringData:
+  KUBEAI_BRIDGE_TOKEN: "dev-token-swap-me"   # MUST match n8n's n8n-auth secret
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-bridge-rules
+  namespace: kubeai-ai
+data:
+  rules.yaml: |
+    # Mirror of 07-guardrails/rules.yaml. Keep in sync.
+    # (In CI, generate this ConfigMap from the canonical file.)
+    allowed_verbs: [get, describe, logs, top, explain, apply, scale, rollout, patch, annotate, label]
+    denied_verbs: [delete, drain, cordon, uncordon, taint, exec, cp, port-forward, debug, proxy, attach, auth]
+    allowed_namespaces: [kubeai-app, kubeai-monitoring, kubeai-automation, kubeai-ai]
+    protected_namespaces: [kube-system, kube-public, kube-node-lease, default, ingress-nginx, metallb-system, kubeai-data]
+    allowed_resources: [pods, pod, po, deployments, deployment, deploy, replicasets, rs, services, service, svc, configmaps, configmap, cm, ingresses, ingress, ing, events, ev, nodes, node]
+    denied_flag_patterns:
+      - "--all-namespaces\\b"
+      - "\\b-A\\b"
+      - "--force\\b"
+      - "--grace-period=0\\b"
+      - "--kubeconfig(=|\\s)"
+      - "--context(=|\\s)"
+      - "--as(=|\\s)"
+    require_namespace: true
+    require_dry_run_for_mutations: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-bridge
+  namespace: kubeai-ai
+  labels:
+    app: ai-bridge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-bridge
+  template:
+    metadata:
+      labels:
+        app: ai-bridge
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8088"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ai-bridge
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bridge
+          image: kubeai-bridge:0.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8088
+          env:
+            - name: LLM_BACKEND
+              value: "ollama"  # or "lmstudio"
+            - name: LLM_URL
+              value: "http://host.minikube.internal:11434"
+            - name: LLM_MODEL
+              value: "llama3.1:8b"
+            - name: RULES_FILE
+              value: "/etc/kubeai/rules.yaml"
+          envFrom:
+            - secretRef:
+                name: ai-bridge-secrets
+          volumeMounts:
+            - name: rules
+              mountPath: /etc/kubeai
+              readOnly: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: rules
+          configMap:
+            name: ai-bridge-rules
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-bridge
+  namespace: kubeai-ai
+  labels:
+    app: ai-bridge
+spec:
+  type: ClusterIP
+  selector:
+    app: ai-bridge
+  ports:
+    - name: http
+      port: 8088
+      targetPort: 8088

@@ -1,0 +1,42 @@
+# values.yaml for kube-prometheus-stack on Minikube.
+# Tuned small. Don't copy these into production.
+
+grafana:
+  adminPassword: "kubeai-admin"  # dev only
+  defaultDashboardsEnabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        memory: "1Gi"
+    # discover ServiceMonitors from any namespace, not just the release's
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: "25m"
+        memory: "64Mi"
+
+# Minikube kubelet doesn't expose the same endpoints as a cloud kubelet.
+# These tweaks prevent the stack from failing to scrape.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

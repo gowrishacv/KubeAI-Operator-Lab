@@ -1,0 +1,43 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# n8n local credentials
+04-n8n/secrets/
+
+# environment files
+.env
+.env.*
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+
+# Mac
+.AppleDouble
+.LSOverride
+
+# Kubernetes secrets
+secrets.yaml
+secret.yaml
+*kubeconfig*
+
+# Local AI models / cache
+models/
+cache/
+
+# Coverage
+.coverage
+htmlcov/

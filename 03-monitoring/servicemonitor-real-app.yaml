@@ -1,0 +1,21 @@
+# Once the real-app exposes /metrics, this ServiceMonitor tells Prometheus to scrape it.
+# The Flask stub doesn't expose /metrics yet. Add prometheus-flask-exporter and wire it up
+# before applying this. Left here as the next-step scaffold.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: real-app
+  namespace: kubeai-monitoring
+  labels:
+    release: kps
+spec:
+  namespaceSelector:
+    matchNames:
+      - kubeai-app
+  selector:
+    matchLabels:
+      app: real-app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

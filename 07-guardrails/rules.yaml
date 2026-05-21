@@ -1,0 +1,86 @@
+# Guardrail policy. Change with care. Every edit should come with a test.
+#
+# Semantics:
+#   allowed_verbs           - if set, command verb MUST be in this set
+#   denied_verbs            - blocks regardless of allowed_verbs
+#   allowed_namespaces      - if set, -n/--namespace MUST be in this set
+#   protected_namespaces    - always blocked, even if allowlisted
+#   allowed_resources       - if set, the resource must match (no set = no restriction)
+#   denied_flag_patterns    - regexes that, if they match anywhere in the argv, block
+#   require_namespace       - every command must carry -n/--namespace (exceptions in code)
+#   require_dry_run_for_mutations - mutating verbs need --dry-run=... on first pass
+
+allowed_verbs:
+  - get
+  - describe
+  - logs
+  - top
+  - explain
+  - apply
+  - scale
+  - rollout
+  - patch
+  - annotate
+  - label
+
+denied_verbs:
+  - delete
+  - drain
+  - cordon
+  - uncordon
+  - taint
+  - exec
+  - cp
+  - port-forward
+  - debug
+  - proxy
+  - attach
+  - auth   # reconfiguring auth via kubectl is a hard no
+
+allowed_namespaces:
+  - kubeai-app
+  - kubeai-monitoring
+  - kubeai-automation
+  - kubeai-ai
+
+protected_namespaces:
+  - kube-system
+  - kube-public
+  - kube-node-lease
+  - default
+  - ingress-nginx
+
+allowed_resources:
+  - pods
+  - pod
+  - po
+  - deployments
+  - deployment
+  - deploy
+  - replicasets
+  - rs
+  - services
+  - service
+  - svc
+  - configmaps
+  - configmap
+  - cm
+  - ingresses
+  - ingress
+  - ing
+  - events
+  - ev
+  - nodes  # get/describe only, never write
+  - node
+
+denied_flag_patterns:
+  - "--all-namespaces\\b"
+  - "\\b-A\\b"
+  - "--force\\b"
+  - "--grace-period=0\\b"
+  - "--kubeconfig(=|\\s)"   # don't let the AI swap kubeconfigs
+  - "--context(=|\\s)"       # or contexts
+  - "--as(=|\\s)"            # or impersonate
+
+require_namespace: true
+require_dry_run_for_mutations: true

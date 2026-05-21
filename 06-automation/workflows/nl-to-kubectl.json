@@ -1,0 +1,211 @@
+{
+  "name": "KubeAI: NL to kubectl (v2, 3-step)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kubeai",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Webhook /kubeai",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "webhookId": "kubeai-entry"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ai-bridge.kubeai-ai.svc.cluster.local:8088/suggest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
+            {"name": "content-type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\n  \"input\": $json.body.input\n}",
+        "options": {"timeout": 60000}
+      },
+      "name": "Bridge /suggest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [{"value1": "={{$json.allowed}}", "value2": true}]
+        }
+      },
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {"name": "stage", "value": "preview"},
+            {"name": "preview_command", "value": "={{$json.command}}"},
+            {"name": "explanation", "value": "={{$json.explanation}}"},
+            {"name": "confidence", "value": "={{$json.confidence}}"}
+          ]
+        }
+      },
+      "name": "Return preview",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [960, 180]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {"name": "stage", "value": "denied"},
+            {"name": "denied_reasons", "value": "={{$json.reasons.join('; ')}}"},
+            {"name": "explanation", "value": "={{$json.explanation}}"}
+          ]
+        }
+      },
+      "name": "Return denial",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [960, 420]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kubeai/approve",
+        "responseMode": "lastNode"
+      },
+      "name": "Webhook /kubeai/approve",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 700],
+      "webhookId": "kubeai-approve"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ai-bridge.kubeai-ai.svc.cluster.local:8088/confirm",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
+            {"name": "content-type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\n  \"command\": $json.body.command\n}",
+        "options": {"timeout": 30000}
+      },
+      "name": "Bridge /confirm",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 700]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [{"value1": "={{$json.allowed}}", "value2": true}]
+        }
+      },
+      "name": "Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 700]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ai-bridge.kubeai-ai.svc.cluster.local:8088/execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
+            {"name": "content-type", "value": "application/json"}
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\n  \"command\": $json.executable_command,\n  \"confirmation_token\": $json.confirmation_token\n}",
+        "options": {"timeout": 60000}
+      },
+      "name": "Bridge /execute",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 620]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {"name": "stage", "value": "executed"},
+            {"name": "ran", "value": "={{$json.ran}}"},
+            {"name": "exit_code", "value": "={{$json.exit_code}}"},
+            {"name": "stdout", "value": "={{$json.stdout}}"},
+            {"name": "stderr", "value": "={{$json.stderr}}"},
+            {"name": "duration_ms", "value": "={{$json.duration_ms}}"}
+          ]
+        }
+      },
+      "name": "Return result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [1200, 620]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {"name": "stage", "value": "confirm_denied"},
+            {"name": "denied_reasons", "value": "={{$json.reasons.join('; ')}}"}
+          ]
+        }
+      },
+      "name": "Return confirm denial",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [960, 820]
+    }
+  ],
+  "connections": {
+    "Webhook /kubeai": {
+      "main": [[{"node": "Bridge /suggest", "type": "main", "index": 0}]]
+    },
+    "Bridge /suggest": {
+      "main": [[{"node": "Allowed?", "type": "main", "index": 0}]]
+    },
+    "Allowed?": {
+      "main": [
+        [{"node": "Return preview", "type": "main", "index": 0}],
+        [{"node": "Return denial",  "type": "main", "index": 0}]
+      ]
+    },
+    "Webhook /kubeai/approve": {
+      "main": [[{"node": "Bridge /confirm", "type": "main", "index": 0}]]
+    },
+    "Bridge /confirm": {
+      "main": [[{"node": "Confirmed?", "type": "main", "index": 0}]]
+    },
+    "Confirmed?": {
+      "main": [
+        [{"node": "Bridge /execute", "type": "main", "index": 0}],
+        [{"node": "Return confirm denial", "type": "main", "index": 0}]
+      ]
+    },
+    "Bridge /execute": {
+      "main": [[{"node": "Return result", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "versionId": "kubeai-0.2.0",
+  "meta": {"templateCredsSetupCompleted": false}
+}

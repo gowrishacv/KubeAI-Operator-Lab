@@ -1,0 +1,62 @@
+# Pod Security Standards labels on each namespace.
+# 'baseline' blocks the worst footguns (hostPath, privileged, hostNetwork, etc).
+# 'restricted' is the secure default for modern workloads.
+#
+# We use:
+#   - restricted   for app, ai, automation
+#   - baseline     for monitoring (Prometheus agents often need hostPath)
+#   - baseline     for data (Postgres chart runs as uid 1001, fine)
+#   - privileged   for metallb-system (speaker uses NET_RAW)
+#
+# Apply on top of existing namespaces (created by 01-cluster and 09-database).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeai-app
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    app.kubernetes.io/part-of: kubeai
+    kubeai.zone: app
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeai-ai
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    app.kubernetes.io/part-of: kubeai
+    kubeai.zone: ai
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeai-automation
+  labels:
+    pod-security.kubernetes.io/enforce: baseline  # n8n image doesn't run as nonroot by default
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    app.kubernetes.io/part-of: kubeai
+    kubeai.zone: automation
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeai-monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    app.kubernetes.io/part-of: kubeai
+    kubeai.zone: monitoring
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeai-data
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    app.kubernetes.io/part-of: kubeai
+    kubeai.zone: data

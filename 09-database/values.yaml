@@ -1,0 +1,43 @@
+# values.yaml for Bitnami PostgreSQL.
+# Single primary. Lab-sized. Swap for CloudNativePG or Zalando Operator if you
+# want HA + PITR + automated failover.
+
+auth:
+  existingSecret: pg-auth
+  # The secret already defines:
+  #   postgres-password  (superuser)
+  #   password           (default user, unused here but required by chart)
+  username: "kubeai"
+  database: "postgres"
+
+primary:
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  # Align with PodSecurity "baseline" at namespace level.
+  podSecurityContext:
+    fsGroup: 1001
+  containerSecurityContext:
+    runAsUser: 1001
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false  # postgres needs writable /tmp etc.
+    capabilities:
+      drop: ["ALL"]
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: kps  # so kube-prometheus-stack picks it up
+
+# Separate users per consumer. Least privilege per DB.
+# Those users are created by the secrets.yaml, passwords mounted via the secret.
+# Chart doesn't auto-create multi-users, so install.sh creates the DBs.

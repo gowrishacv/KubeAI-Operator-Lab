@@ -1,0 +1,14 @@
+# n8n is single-replica by design (SQLite/Postgres-backed, strategy: Recreate).
+# PDB with maxUnavailable=0 is wrong here because that blocks voluntary disruptions
+# entirely. Use minAvailable=0 + a drain strategy that schedules around it instead,
+# OR increase to 2 replicas once Postgres is in place (execution mode: queue).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: n8n
+  namespace: kubeai-automation
+spec:
+  minAvailable: 0
+  selector:
+    matchLabels:
+      app: n8n

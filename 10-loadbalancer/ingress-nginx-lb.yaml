@@ -1,0 +1,35 @@
+# Re-install NGINX ingress as a LoadBalancer service.
+# On Minikube with the built-in addon, the controller is a NodePort. With
+# MetalLB in place, we want it as type=LoadBalancer so there's one well-known
+# EXTERNAL-IP for every ingress host.
+#
+# Run:
+#   helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+#     --namespace ingress-nginx --create-namespace \
+#     -f 10-loadbalancer/ingress-nginx-lb.yaml
+
+controller:
+  service:
+    type: LoadBalancer
+    # Uncomment to pin an IP from the MetalLB pool
+    # loadBalancerIP: 192.168.49.240
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kps
+  config:
+    use-forwarded-headers: "true"
+    enable-real-ip: "true"
+    # Aggressive timeouts so slow AI calls don't hold connections forever
+    proxy-read-timeout: "60"
+    proxy-send-timeout: "60"
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "10254"
+  # Graceful rollouts
+  minReadySeconds: 5
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1

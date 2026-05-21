@@ -1,0 +1,249 @@
+# NetworkPolicies. Default-deny per namespace, then explicit allows.
+# Reading order: deny-all, then the allows you actually need.
+#
+# Mental model:
+#   kubeai-app         can be reached by ingress-nginx; can reach kubeai-data
+#   kubeai-automation  can be reached by ingress-nginx; can reach ai-bridge + kubeai-data
+#   kubeai-ai          can be reached by automation; can egress to host (LLM)
+#   kubeai-data        can be reached by app + automation; no egress needed
+#   kubeai-monitoring  can scrape anywhere; can be reached by nobody user-facing
+---
+# ============================================================================
+# kubeai-app: deny all, then allow ingress from ingress-nginx + monitoring
+# ============================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: kubeai-app
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-ingress
+  namespace: kubeai-app
+spec:
+  podSelector:
+    matchLabels:
+      app: real-app
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-monitoring
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-db-and-dns
+  namespace: kubeai-app
+spec:
+  podSelector:
+    matchLabels:
+      app: real-app
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-data
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:  # DNS
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# ============================================================================
+# kubeai-automation (n8n): ingress from LB, egress to ai-bridge + DB + DNS
+# ============================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: kubeai-automation
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-from-lb
+  namespace: kubeai-automation
+spec:
+  podSelector:
+    matchLabels:
+      app: n8n
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 5678
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-ai-db-dns
+  namespace: kubeai-automation
+spec:
+  podSelector:
+    matchLabels:
+      app: n8n
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-ai
+      ports:
+        - protocol: TCP
+          port: 8088
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-data
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# ============================================================================
+# kubeai-ai: ingress from automation + monitoring; egress to host LLM
+# ============================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: kubeai-ai
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-to-bridge
+  namespace: kubeai-ai
+spec:
+  podSelector:
+    matchLabels:
+      app: ai-bridge
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-automation
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-monitoring
+      ports:
+        - protocol: TCP
+          port: 8088
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-bridge-egress
+  namespace: kubeai-ai
+spec:
+  podSelector:
+    matchLabels:
+      app: ai-bridge
+  policyTypes: [Egress]
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # API server (bridge uses the k8s SA token for executions)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [169.254.0.0/16]
+      ports:
+        - protocol: TCP
+          port: 443    # kube-apiserver
+        - protocol: TCP
+          port: 11434  # host Ollama
+        - protocol: TCP
+          port: 1234   # host LM Studio
+---
+# ============================================================================
+# kubeai-data: only app + automation + monitoring may reach Postgres
+# ============================================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: kubeai-data
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-clients
+  namespace: kubeai-data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgresql
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-app
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-automation
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubeai-monitoring
+      ports:
+        - protocol: TCP
+          port: 5432
