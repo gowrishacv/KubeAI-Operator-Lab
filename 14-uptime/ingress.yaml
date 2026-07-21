@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uptime-kuma
+  namespace: kubeai-uptime
+  labels:
+    app: uptime-kuma
+  annotations:
+    # Extended timeouts for Uptime Kuma's long-lived WebSocket connections
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # ingress-nginx handles WebSocket upgrades natively — no configuration-snippet needed
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: uptime.kubeai.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: uptime-kuma
+                port:
+                  name: http

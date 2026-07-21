@@ -1,5 +1,5 @@
 {
-  "name": "KubeAI: NL to kubectl (v2, 3-step)",
+  "name": "KubeAI: NL to kubectl (v3, Production-Ready)",
   "nodes": [
     {
       "parameters": {
@@ -21,14 +21,18 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
-            {"name": "content-type", "value": "application/json"}
+            {
+              "name": "X-KubeAI-Token",
+              "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"
+            },
+            { "name": "content-type", "value": "application/json" }
           ]
         },
         "sendBody": true,
+        "specifyBody": "json",
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"input\": $json.body.input\n}",
-        "options": {"timeout": 60000}
+        "jsonBody": "={\"input\": $json.body.input}",
+        "options": { "timeout": 60000 }
       },
       "name": "Bridge /suggest",
       "type": "n8n-nodes-base.httpRequest",
@@ -38,7 +42,7 @@
     {
       "parameters": {
         "conditions": {
-          "boolean": [{"value1": "={{$json.allowed}}", "value2": true}]
+          "boolean": [{ "value1": "={{$json.allowed}}", "value2": true }]
         }
       },
       "name": "Allowed?",
@@ -50,10 +54,10 @@
       "parameters": {
         "values": {
           "string": [
-            {"name": "stage", "value": "preview"},
-            {"name": "preview_command", "value": "={{$json.command}}"},
-            {"name": "explanation", "value": "={{$json.explanation}}"},
-            {"name": "confidence", "value": "={{$json.confidence}}"}
+            { "name": "stage", "value": "preview" },
+            { "name": "preview_command", "value": "={{$json.command}}" },
+            { "name": "explanation", "value": "={{$json.explanation}}" },
+            { "name": "confidence", "value": "={{$json.confidence}}" }
           ]
         }
       },
@@ -64,18 +68,39 @@
     },
     {
       "parameters": {
+        "method": "POST",
+        "url": "={{$env.SLACK_WEBHOOK_URL || \"https://hooks.slack.com/services/mock-webhook\"}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "bodyContentType": "json",
+        "jsonBody": "{\n  \"text\": \"⚠️ *KubeAI Guardrail Alert*\\n*Request Blocked*: Natural language command failed check.\\n*Input*: \\\"{{ $('Webhook /kubeai').item.json.body.input }}\\\"\\n*Suggested Command*: \\\"{{ $('Bridge /suggest').item.json.command }}\\\"\\n*Reason*: {{ $('Bridge /suggest').item.json.reasons.join('; ') }}\\n*Explanation*: {{ $('Bridge /suggest').item.json.explanation }}\"\n}",
+        "options": {}
+      },
+      "name": "Slack Alert: Blocked",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 380]
+    },
+    {
+      "parameters": {
         "values": {
           "string": [
-            {"name": "stage", "value": "denied"},
-            {"name": "denied_reasons", "value": "={{$json.reasons.join('; ')}}"},
-            {"name": "explanation", "value": "={{$json.explanation}}"}
+            { "name": "stage", "value": "denied" },
+            {
+              "name": "denied_reasons",
+              "value": "={{$node[\"Bridge /suggest\"].json.reasons.join('; ')}}"
+            },
+            {
+              "name": "explanation",
+              "value": "={{$node[\"Bridge /suggest\"].json.explanation}}"
+            }
           ]
         }
       },
       "name": "Return denial",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [960, 420]
+      "position": [1200, 380]
     },
     {
       "parameters": {
@@ -96,14 +121,18 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
-            {"name": "content-type", "value": "application/json"}
+            {
+              "name": "X-KubeAI-Token",
+              "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"
+            },
+            { "name": "content-type", "value": "application/json" }
           ]
         },
         "sendBody": true,
+        "specifyBody": "json",
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"command\": $json.body.command\n}",
-        "options": {"timeout": 30000}
+        "jsonBody": "={\"command\": $json.body.command}",
+        "options": { "timeout": 30000 }
       },
       "name": "Bridge /confirm",
       "type": "n8n-nodes-base.httpRequest",
@@ -113,7 +142,7 @@
     {
       "parameters": {
         "conditions": {
-          "boolean": [{"value1": "={{$json.allowed}}", "value2": true}]
+          "boolean": [{ "value1": "={{$json.allowed}}", "value2": true }]
         }
       },
       "name": "Confirmed?",
@@ -128,14 +157,18 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {"name": "X-KubeAI-Token", "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"},
-            {"name": "content-type", "value": "application/json"}
+            {
+              "name": "X-KubeAI-Token",
+              "value": "={{$env.KUBEAI_BRIDGE_TOKEN}}"
+            },
+            { "name": "content-type", "value": "application/json" }
           ]
         },
         "sendBody": true,
+        "specifyBody": "json",
         "bodyContentType": "json",
-        "jsonBody": "={\n  \"command\": $json.executable_command,\n  \"confirmation_token\": $json.confirmation_token\n}",
-        "options": {"timeout": 60000}
+        "jsonBody": "={\"command\": $json.executable_command, \"confirmation_token\": $json.confirmation_token}",
+        "options": { "timeout": 60000 }
       },
       "name": "Bridge /execute",
       "type": "n8n-nodes-base.httpRequest",
@@ -144,68 +177,181 @@
     },
     {
       "parameters": {
+        "operation": "executeQuery",
+        "query": "=CREATE TABLE IF NOT EXISTS kubeai_audit_log (id SERIAL PRIMARY KEY, command TEXT, status VARCHAR(20), exit_code INT, stdout TEXT, stderr TEXT, duration_ms INT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);\n\nINSERT INTO kubeai_audit_log (command, status, exit_code, stdout, stderr, duration_ms) VALUES ('\" + $node[\"Bridge /confirm\"].json.executable_command + \"', '\" + ($json.exit_code == 0 ? \"success\" : \"failed\") + \"', \" + $json.exit_code + \", '\" + ($json.stdout || \"\").replace(/'/g, \"''\") + \"', '\" + ($json.stderr || \"\").replace(/'/g, \"''\") + \"', \" + $json.duration_ms + \");"
+      },
+      "name": "Postgres Audit Log",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.1,
+      "position": [1200, 620],
+      "credentials": {
+        "postgres": {
+          "id": "postgres-db",
+          "name": "PostgreSQL Connection"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$node[\"Bridge /execute\"].json.exit_code}}",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "name": "Execution Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1440, 620]
+    },
+    {
+      "parameters": {
         "values": {
           "string": [
-            {"name": "stage", "value": "executed"},
-            {"name": "ran", "value": "={{$json.ran}}"},
-            {"name": "exit_code", "value": "={{$json.exit_code}}"},
-            {"name": "stdout", "value": "={{$json.stdout}}"},
-            {"name": "stderr", "value": "={{$json.stderr}}"},
-            {"name": "duration_ms", "value": "={{$json.duration_ms}}"}
+            { "name": "stage", "value": "executed" },
+            {
+              "name": "ran",
+              "value": "={{$node[\"Bridge /execute\"].json.ran}}"
+            },
+            {
+              "name": "exit_code",
+              "value": "={{$node[\"Bridge /execute\"].json.exit_code}}"
+            },
+            {
+              "name": "stdout",
+              "value": "={{$node[\"Bridge /execute\"].json.stdout}}"
+            },
+            {
+              "name": "stderr",
+              "value": "={{$node[\"Bridge /execute\"].json.stderr}}"
+            },
+            {
+              "name": "duration_ms",
+              "value": "={{$node[\"Bridge /execute\"].json.duration_ms}}"
+            }
           ]
         }
       },
       "name": "Return result",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [1200, 620]
+      "position": [1680, 520]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SLACK_WEBHOOK_URL || \"https://hooks.slack.com/services/mock-webhook\"}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "bodyContentType": "json",
+        "jsonBody": "{\n  \"text\": \"🔴 *KubeAI Command Execution Failed*\\n*Command*: \\\"{{ $('Bridge /confirm').item.json.executable_command }}\\\"\\n*Exit Code*: {{ $('Bridge /execute').item.json.exit_code }}\\n*Stderr*: {{ $('Bridge /execute').item.json.stderr }}\"\n}",
+        "options": {}
+      },
+      "name": "Slack Alert: Failed Command",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1680, 720]
     },
     {
       "parameters": {
         "values": {
           "string": [
-            {"name": "stage", "value": "confirm_denied"},
-            {"name": "denied_reasons", "value": "={{$json.reasons.join('; ')}}"}
+            { "name": "stage", "value": "executed_failed" },
+            {
+              "name": "ran",
+              "value": "={{$node[\"Bridge /execute\"].json.ran}}"
+            },
+            {
+              "name": "exit_code",
+              "value": "={{$node[\"Bridge /execute\"].json.exit_code}}"
+            },
+            {
+              "name": "stdout",
+              "value": "={{$node[\"Bridge /execute\"].json.stdout}}"
+            },
+            {
+              "name": "stderr",
+              "value": "={{$node[\"Bridge /execute\"].json.stderr}}"
+            },
+            {
+              "name": "duration_ms",
+              "value": "={{$node[\"Bridge /execute\"].json.duration_ms}}"
+            }
+          ]
+        }
+      },
+      "name": "Return failed result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [1920, 720]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "stage", "value": "confirm_denied" },
+            {
+              "name": "denied_reasons",
+              "value": "={{$json.reasons.join('; ')}}"
+            }
           ]
         }
       },
       "name": "Return confirm denial",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [960, 820]
+      "position": [960, 840]
     }
   ],
   "connections": {
     "Webhook /kubeai": {
-      "main": [[{"node": "Bridge /suggest", "type": "main", "index": 0}]]
+      "main": [[{ "node": "Bridge /suggest", "type": "main", "index": 0 }]]
     },
     "Bridge /suggest": {
-      "main": [[{"node": "Allowed?", "type": "main", "index": 0}]]
+      "main": [[{ "node": "Allowed?", "type": "main", "index": 0 }]]
     },
     "Allowed?": {
       "main": [
-        [{"node": "Return preview", "type": "main", "index": 0}],
-        [{"node": "Return denial",  "type": "main", "index": 0}]
+        [{ "node": "Return preview", "type": "main", "index": 0 }],
+        [{ "node": "Slack Alert: Blocked", "type": "main", "index": 0 }]
       ]
     },
+    "Slack Alert: Blocked": {
+      "main": [[{ "node": "Return denial", "type": "main", "index": 0 }]]
+    },
     "Webhook /kubeai/approve": {
-      "main": [[{"node": "Bridge /confirm", "type": "main", "index": 0}]]
+      "main": [[{ "node": "Bridge /confirm", "type": "main", "index": 0 }]]
     },
     "Bridge /confirm": {
-      "main": [[{"node": "Confirmed?", "type": "main", "index": 0}]]
+      "main": [[{ "node": "Confirmed?", "type": "main", "index": 0 }]]
     },
     "Confirmed?": {
       "main": [
-        [{"node": "Bridge /execute", "type": "main", "index": 0}],
-        [{"node": "Return confirm denial", "type": "main", "index": 0}]
+        [{ "node": "Bridge /execute", "type": "main", "index": 0 }],
+        [{ "node": "Return confirm denial", "type": "main", "index": 0 }]
       ]
     },
     "Bridge /execute": {
-      "main": [[{"node": "Return result", "type": "main", "index": 0}]]
+      "main": [[{ "node": "Postgres Audit Log", "type": "main", "index": 0 }]]
+    },
+    "Postgres Audit Log": {
+      "main": [[{ "node": "Execution Success?", "type": "main", "index": 0 }]]
+    },
+    "Execution Success?": {
+      "main": [
+        [{ "node": "Return result", "type": "main", "index": 0 }],
+        [{ "node": "Slack Alert: Failed Command", "type": "main", "index": 0 }]
+      ]
+    },
+    "Slack Alert: Failed Command": {
+      "main": [[{ "node": "Return failed result", "type": "main", "index": 0 }]]
     }
   },
   "active": false,
-  "settings": {"executionOrder": "v1"},
-  "versionId": "kubeai-0.2.0",
-  "meta": {"templateCredsSetupCompleted": false}
+  "settings": { "executionOrder": "v1" },
+  "versionId": "kubeai-0.3.0",
+  "meta": { "templateCredsSetupCompleted": false }
 }

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KubeAI Operator Lab · Dashboard</title>
+  <meta name="description" content="KubeAI Operator Lab — Kubernetes cluster monitoring, security scanning, and guardrail-protected terminal." />
+
+  <!-- Fonts: Cormorant Garamond (Copernicus substitute) + Inter (StyreneB substitute) + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ══ TOP NAV ═══════════════════════════════════════════════════ -->
+  <header class="top-nav" id="top-nav">
+    <div class="nav-inner">
+
+      <!-- Wordmark -->
+      <a class="nav-wordmark" href="#">
+        <!-- Anthropic spike-mark SVG -->
+        <svg class="spike-mark" width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <line x1="9" y1="0" x2="9"  y2="18" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="0" y1="9" x2="18" y2="9"  stroke="currentColor" stroke-width="1.6"/>
+          <line x1="2.2" y1="2.2" x2="15.8" y2="15.8" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="15.8" y1="2.2" x2="2.2" y2="15.8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span class="wordmark-text">KubeAI</span>
+      </a>
+
+      <!-- Primary nav links -->
+      <nav class="nav-links" id="nav-links">
+        <button class="nav-link active" onclick="showTab('overview')"   id="nl-overview">Overview</button>
+        <button class="nav-link"        onclick="showTab('install')"    id="nl-install">Install</button>
+        <button class="nav-link"        onclick="showTab('security')"   id="nl-security">Security</button>
+        <button class="nav-link"        onclick="showTab('playbook')"   id="nl-playbook">Playbook</button>
+        <button class="nav-link"        onclick="showTab('terminal')"   id="nl-terminal">Terminal</button>
+        <button class="nav-link"        onclick="showTab('architecture')" id="nl-architecture">Architecture</button>
+      </nav>
+
+      <!-- Right cluster -->
+      <div class="nav-right">
+        <div class="nav-clock" id="clock">00:00:00</div>
+        <div class="cluster-badge">
+          <span class="cluster-dot"></span>
+          <span>kubeai · Ready</span>
+        </div>
+        <!-- Live Mode toggle -->
+        <button class="theme-btn" id="live-btn" onclick="toggleLiveMode()" title="Toggle Live Mode">
+          <span class="theme-label" id="live-label">Simulation</span>
+          <span class="theme-track"><span class="theme-thumb" id="live-thumb"></span></span>
+        </button>
+        <!-- Theme toggle -->
+        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
+          <span class="theme-label" id="theme-label">Light</span>
+          <span class="theme-track"><span class="theme-thumb" id="theme-thumb"></span></span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ══ PAGE CONTENT ══════════════════════════════════════════════ -->
+  <main class="page-content">
+
+    <!-- ═══════════════════════════════════════════════════════════
+         OVERVIEW TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane active" id="pane-overview">
+
+      <!-- Hero band -->
+      <div class="hero-band">
+        <div class="hero-inner">
+          <div class="hero-left">
+            <div class="hero-eyebrow">
+              <span class="badge-pill">Live · kubeai cluster</span>
+            </div>
+            <h1 class="display-xl">Your Kubernetes<br/>operator lab.</h1>
+            <p class="hero-sub">Real-time observability over your AI-powered cluster — guardrail status, namespace health, and security posture in one place.</p>
+            <div class="hero-actions">
+              <button class="btn-primary" onclick="showTab('terminal')">Open Terminal</button>
+              <button class="btn-secondary" onclick="showTab('security')">Security Scan</button>
+            </div>
+          </div>
+          <div class="hero-right">
+            <!-- Dark product mockup card -->
+            <div class="product-mockup-card">
+              <div class="mockup-bar">
+                <div class="mockup-dots">
+                  <span class="md red"></span><span class="md yellow"></span><span class="md green"></span>
+                </div>
+                <span class="mockup-title">ai-bridge · /suggest</span>
+                <span class="mockup-status"><span class="status-dot active-dot"></span>online</span>
+              </div>
+              <div class="mockup-body">
+                <div class="code-line"><span class="cl-dim">POST</span> <span class="cl-path">/suggest</span></div>
+                <div class="code-line"><span class="cl-dim">→</span> <span class="cl-string">"get pods in kubeai-app"</span></div>
+                <div class="code-line cl-gap"></div>
+                <div class="code-line"><span class="cl-key">guardrail</span>: <span class="cl-ok">ALLOW</span></div>
+                <div class="code-line"><span class="cl-key">verb</span>: <span class="cl-string">"get"</span></div>
+                <div class="code-line"><span class="cl-key">resource</span>: <span class="cl-string">"pods"</span></div>
+                <div class="code-line"><span class="cl-key">namespace</span>: <span class="cl-amber">"kubeai-app"</span></div>
+                <div class="code-line cl-gap"></div>
+                <div class="code-line"><span class="cl-dim">→ awaiting</span> <span class="cl-teal">POST /confirm</span></div>
+                <div class="code-line blink-cursor">█</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI strip (cream-card band) -->
+      <div class="band-cream-card">
+        <div class="band-inner">
+          <div class="kpi-grid" id="kpi-grid">
+            <div class="kpi-tile">
+              <div class="kpi-label">Cluster Nodes</div>
+              <div class="kpi-value" id="kv-nodes">1</div>
+              <div class="kpi-sparkline" id="sp-nodes"></div>
+              <div class="kpi-delta delta-neutral">Ready · No change</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Running Pods</div>
+              <div class="kpi-value" id="kv-pods">16</div>
+              <div class="kpi-sparkline" id="sp-pods"></div>
+              <div class="kpi-delta delta-up">↑ 3 from last hour</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Guardrail Allows</div>
+              <div class="kpi-value" id="kv-allows">247</div>
+              <div class="kpi-sparkline" id="sp-allows"></div>
+              <div class="kpi-delta delta-up">↑ 12% vs yesterday</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Guardrail Denies</div>
+              <div class="kpi-value kv-warn" id="kv-denies">18</div>
+              <div class="kpi-sparkline" id="sp-denies"></div>
+              <div class="kpi-delta delta-warn">↑ 6% — monitor</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Security Score</div>
+              <div class="kpi-value" id="kv-sec">85%</div>
+              <div class="kpi-sparkline" id="sp-sec"></div>
+              <div class="kpi-delta delta-neutral">→ B+ · Good</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature card grid (3-up) -->
+      <div class="band-canvas">
+        <div class="band-inner">
+          <h2 class="display-lg section-head">Cluster at a glance.</h2>
+          <div class="feature-grid">
+
+            <!-- Card 1: Namespace Health -->
+            <div class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="8" height="8" rx="1.5" fill="currentColor" opacity=".9"/><rect x="11" y="1" width="8" height="8" rx="1.5" fill="currentColor" opacity=".6"/><rect x="1" y="11" width="8" height="8" rx="1.5" fill="currentColor" opacity=".6"/><rect x="11" y="11" width="8" height="8" rx="1.5" fill="currentColor" opacity=".3"/></svg>
+              </div>
+              <h3 class="feature-title">Namespace Health</h3>
+              <p class="feature-body">7 namespaces across the kubeai-* boundary. 6 green, 1 warn.</p>
+              <div class="ns-list" id="ns-list"></div>
+              <button class="feature-link" onclick="refreshNs()">↻ Refresh status</button>
+            </div>
+
+            <!-- Card 2: Stack Services -->
+            <div class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="18" height="5" rx="1.5" fill="currentColor" opacity=".9"/><rect x="1" y="8" width="18" height="5" rx="1.5" fill="currentColor" opacity=".6"/><rect x="1" y="15" width="18" height="5" rx="1.5" fill="currentColor" opacity=".3"/></svg>
+              </div>
+              <h3 class="feature-title">Services</h3>
+              <p class="feature-body">9 services running across the full operator stack.</p>
+              <div class="svc-list" id="svc-list"></div>
+            </div>
+
+            <!-- Card 3: Security Posture -->
+            <div class="feature-card">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 1L2 5v6c0 4.4 3.3 8.1 8 9 4.7-.9 8-4.6 8-9V5L10 1z" fill="currentColor" opacity=".8"/></svg>
+              </div>
+              <h3 class="feature-title">Security Posture</h3>
+              <p class="feature-body">Three independent control layers: guardrail, approval token, RBAC.</p>
+              <div class="sec-summary">
+                <div class="ss-row"><span class="ss-label">RBAC</span><span class="badge-pass">Pass</span></div>
+                <div class="ss-row"><span class="ss-label">Pod Security</span><span class="badge-warn">Warn</span></div>
+                <div class="ss-row"><span class="ss-label">NetworkPolicies</span><span class="badge-pass">Pass</span></div>
+                <div class="ss-row"><span class="ss-label">Secrets</span><span class="badge-high">High</span></div>
+                <div class="ss-row"><span class="ss-label">Image Scan</span><span class="badge-warn">Warn</span></div>
+                <div class="ss-row"><span class="ss-label">Guardrail Tests</span><span class="badge-pass">21/21</span></div>
+              </div>
+              <button class="feature-link" onclick="showTab('security')">Run full scan →</button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark product mockup band — Activity -->
+      <div class="band-dark">
+        <div class="band-inner">
+          <div class="dark-band-head">
+            <h2 class="display-md on-dark-text">AI Bridge · Request Activity</h2>
+            <div class="legend-row">
+              <span class="leg-dot leg-allow"></span><span class="leg-lbl on-dark-soft-text">Allow</span>
+              <span class="leg-dot leg-deny"></span><span class="leg-lbl on-dark-soft-text">Deny</span>
+              <span class="leg-dot leg-exec"></span><span class="leg-lbl on-dark-soft-text">Execute</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-bars" id="chart-bars"></div>
+            <div class="chart-xlabels" id="chart-xlabels"></div>
+          </div>
+          <div class="event-table-wrap">
+            <div class="event-table-header">
+              <span class="on-dark-soft-text" style="font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.8px">Guardrail Event Stream</span>
+              <span class="live-badge"><span class="live-dot-pulse"></span> Live</span>
+            </div>
+            <table class="event-table" id="event-table">
+              <thead>
+                <tr>
+                  <th>Time</th><th>Verdict</th><th>Command</th><th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="event-tbody">
+                <tr><td class="mono-sm">05:18:42</td><td><span class="vd allow-vd">ALLOW</span></td><td class="mono-sm cmd-cell">kubectl get pods -n kubeai-app</td><td class="reason-cell">—</td></tr>
+                <tr><td class="mono-sm">05:19:01</td><td><span class="vd deny-vd">DENY</span></td><td class="mono-sm cmd-cell">kubectl delete pod --all -n kube-system</td><td class="reason-cell deny-reason">protected namespace</td></tr>
+                <tr><td class="mono-sm">05:19:38</td><td><span class="vd allow-vd">ALLOW</span></td><td class="mono-sm cmd-cell">kubectl scale deploy/real-app --replicas=3 -n kubeai-app</td><td class="reason-cell">—</td></tr>
+                <tr><td class="mono-sm">05:20:14</td><td><span class="vd exec-vd">EXEC</span></td><td class="mono-sm cmd-cell">kubectl rollout status deploy/real-app -n kubeai-app</td><td class="reason-cell">—</td></tr>
+                <tr><td class="mono-sm">05:21:09</td><td><span class="vd deny-vd">DENY</span></td><td class="mono-sm cmd-cell">kubectl exec -it pod/n8n-0 -- bash</td><td class="reason-cell deny-reason">verb 'exec' denied</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coral CTA band -->
+      <div class="band-canvas">
+        <div class="band-inner">
+          <div class="callout-coral">
+            <div class="callout-inner">
+              <h2 class="display-sm on-primary-text">Ready to extend the lab?</h2>
+              <p class="callout-body">Add OpenTelemetry traces, External Secrets Operator, or Redis-backed approval tokens. The architecture is modular.</p>
+              <div class="callout-actions">
+                <button class="btn-cream" onclick="showTab('architecture')">View Architecture</button>
+                <button class="btn-cream-outline" onclick="showTab('install')">Install Steps</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         INSTALL TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane" id="pane-install">
+
+      <div class="hero-band hero-band-sm">
+        <div class="band-inner">
+          <h1 class="display-xl">Install Status.</h1>
+          <p class="hero-sub" style="max-width:520px">Step-by-step bring-up order for the full KubeAI Operator Lab stack. 8 of 12 complete.</p>
+          <div class="progress-row">
+            <div class="progress-pct">67%</div>
+            <div class="progress-track"><div class="progress-fill" style="width:67%"></div></div>
+            <div class="progress-label">8 / 12 steps</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="band-cream-card">
+        <div class="band-inner">
+          <div class="install-grid" id="install-grid"></div>
+        </div>
+      </div>
+
+      <!-- Dark band: install log -->
+      <div class="band-dark">
+        <div class="band-inner">
+          <h2 class="display-md on-dark-text">Install Log</h2>
+          <div class="code-window-card" id="install-log">
+            <div class="cw-bar">
+              <div class="cw-dots"><span class="md red"></span><span class="md yellow"></span><span class="md green"></span></div>
+              <span class="cw-title">zsh — ./01-cluster/start.sh</span>
+            </div>
+            <div class="cw-body">
+              <div class="cw-line prompt-c">$ ./01-cluster/start.sh</div>
+              <div class="cw-line info-c">==> Pre-flight Security Scan</div>
+              <div class="cw-line ok-c">  ✓  No placeholder secrets found.</div>
+              <div class="cw-line ok-c">  ✓  No wildcard RBAC verbs.</div>
+              <div class="cw-line warn-c">  ⚠  1 :latest image tag — pin to digest.</div>
+              <div class="cw-line ok-c">  ✓  Guardrail tests: 21/21 passing.</div>
+              <div class="cw-line info-c">==> Dependency Check</div>
+              <div class="cw-line ok-c">  ✓  colima → v0.7.5</div>
+              <div class="cw-line ok-c">  ✓  minikube → v1.33.1</div>
+              <div class="cw-line ok-c">  ✓  kubectl → v1.29.4</div>
+              <div class="cw-line info-c">==> Starting Minikube 'kubeai'</div>
+              <div class="cw-line dim-c">     Driver: docker | CPUs: 4 | Memory: 6144MB</div>
+              <div class="cw-line ok-c">  ✓  Minikube up. Context → 'kubeai'</div>
+              <div class="cw-line ok-c">  ✓  Namespaces applied. Elapsed: 42s</div>
+              <div class="cw-line cursor-c">█</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECURITY TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane" id="pane-security">
+
+      <div class="hero-band hero-band-sm">
+        <div class="band-inner">
+          <div class="sec-hero-row">
+            <div>
+              <h1 class="display-xl">Security Scan.</h1>
+              <p class="hero-sub">Six control domains. Three layers of enforcement.</p>
+            </div>
+            <div class="sec-hero-actions">
+              <button class="btn-primary" onclick="runScan()" id="scan-btn">Run Scan</button>
+              <button class="btn-secondary" onclick="exportReport()">Export Report</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score strip (cream-card band) -->
+      <div class="band-cream-card">
+        <div class="band-inner">
+          <div class="score-strip">
+            <div class="score-ring-wrap">
+              <svg width="96" height="96" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="38" fill="none" stroke="#e6dfd8" stroke-width="10"/>
+                <circle cx="48" cy="48" r="38" fill="none" stroke="#cc785c" stroke-width="10"
+                  stroke-dasharray="238.8" stroke-dashoffset="35.8"
+                  stroke-linecap="round" transform="rotate(-90 48 48)" id="score-arc"/>
+                <text x="48" y="52" text-anchor="middle" font-size="20" font-weight="500" fill="#141413" font-family="Cormorant Garamond, serif">85</text>
+              </svg>
+            </div>
+            <div class="score-meta">
+              <div class="score-grade">B+ · Good</div>
+              <div class="score-sublabel">Security Score</div>
+            </div>
+            <div class="score-counts">
+              <div class="sc-item"><div class="sc-num sc-critical">0</div><div class="sc-lbl">Critical</div></div>
+              <div class="sc-item"><div class="sc-num sc-high">2</div><div class="sc-lbl">High</div></div>
+              <div class="sc-item"><div class="sc-num sc-medium">4</div><div class="sc-lbl">Medium</div></div>
+              <div class="sc-item"><div class="sc-num sc-low">7</div><div class="sc-lbl">Low</div></div>
+              <div class="sc-item"><div class="sc-num sc-pass">24</div><div class="sc-lbl">Pass</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security check groups (feature-card 3+3 grid) -->
+      <div class="band-canvas">
+        <div class="band-inner">
+          <div class="sec-grid" id="sec-grid">
+            <!-- RBAC -->
+            <div class="feature-card sec-card" id="sg-rbac">
+              <div class="sg-head">
+                <div class="sg-icon">🔑</div>
+                <div class="sg-info"><div class="feature-title">RBAC</div></div>
+                <span class="badge-pass">PASS</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-pass">No cluster-admin granted to workloads</div>
+                <div class="chk chk-pass">ai-bridge uses least-privilege ClusterRole</div>
+                <div class="chk chk-pass">Mutation Role scoped to kubeai-app only</div>
+                <div class="chk chk-pass">No wildcard (*) verbs in any Role</div>
+              </div>
+            </div>
+            <!-- PSS -->
+            <div class="feature-card sec-card" id="sg-pss">
+              <div class="sg-head">
+                <div class="sg-icon">🛡</div>
+                <div class="sg-info"><div class="feature-title">Pod Security Standards</div></div>
+                <span class="badge-warn">WARN</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-pass">kubeai-app: enforce=restricted</div>
+                <div class="chk chk-pass">kubeai-ai: enforce=restricted</div>
+                <div class="chk chk-warn">kubeai-monitoring: baseline (upstream chart)</div>
+                <div class="chk chk-warn">kubeai-automation: baseline (n8n caps)</div>
+                <div class="chk chk-pass">ai-bridge: runAsNonRoot + readOnlyRootFilesystem</div>
+              </div>
+            </div>
+            <!-- NetworkPolicies -->
+            <div class="feature-card sec-card" id="sg-net">
+              <div class="sg-head">
+                <div class="sg-icon">🌐</div>
+                <div class="sg-info"><div class="feature-title">NetworkPolicies</div></div>
+                <span class="badge-pass">PASS</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-pass">Default-deny ingress/egress in all namespaces</div>
+                <div class="chk chk-pass">kube-dns allow rule verified</div>
+                <div class="chk chk-pass">n8n cannot reach K8s API server</div>
+                <div class="chk chk-pass">ai-bridge egress limited to API + host LLM</div>
+              </div>
+            </div>
+            <!-- Secrets -->
+            <div class="feature-card sec-card" id="sg-sec">
+              <div class="sg-head">
+                <div class="sg-icon">🔐</div>
+                <div class="sg-info"><div class="feature-title">Secrets &amp; Credentials</div></div>
+                <span class="badge-high">HIGH</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-fail">KUBEAI_BRIDGE_TOKEN not encrypted at rest</div>
+                <div class="chk chk-fail">No External Secrets Operator</div>
+                <div class="chk chk-pass">Token is namespace-scoped</div>
+                <div class="chk chk-pass">No secrets in image layers</div>
+                <div class="chk chk-info">Recommend: External Secrets + Key Vault</div>
+              </div>
+            </div>
+            <!-- Image scan -->
+            <div class="feature-card sec-card" id="sg-img">
+              <div class="sg-head">
+                <div class="sg-icon">🐳</div>
+                <div class="sg-info"><div class="feature-title">Image Scan (Trivy)</div></div>
+                <span class="badge-warn">WARN</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-pass">kubeai-bridge:0.2.0 — 0 CRITICAL, 0 HIGH</div>
+                <div class="chk chk-warn">python:3.12-slim — 2 MEDIUM CVEs</div>
+                <div class="chk chk-warn">nginx:1.25 — 1 MEDIUM CVE</div>
+                <div class="chk chk-pass">No :latest tags in manifests</div>
+              </div>
+            </div>
+            <!-- Guardrail -->
+            <div class="feature-card sec-card" id="sg-guard">
+              <div class="sg-head">
+                <div class="sg-icon">🧪</div>
+                <div class="sg-info"><div class="feature-title">Guardrail Tests</div></div>
+                <span class="badge-pass">PASS</span>
+              </div>
+              <div class="sg-checks">
+                <div class="chk chk-pass">21 / 21 tests passing</div>
+                <div class="chk chk-pass">Verb allowlist enforced</div>
+                <div class="chk chk-pass">Namespace blocklist enforced</div>
+                <div class="chk chk-pass">Denied flag patterns matched</div>
+                <div class="chk chk-pass">Dry-run required for mutations</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PLAYBOOK / AI OPERATIONS TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane" id="pane-playbook">
+
+      <div class="hero-band hero-band-sm">
+        <div class="band-inner">
+          <div class="hero-eyebrow">
+            <span class="badge-pill">Operator Center</span>
+          </div>
+          <h1 class="display-xl">AI Operator Playbook.</h1>
+          <p class="hero-sub">Manage and troubleshoot your cluster without knowing complex Kubernetes commands. Simple actions, translated and validated by KubeAI.</p>
+        </div>
+      </div>
+
+      <div class="band-canvas">
+        <div class="band-inner">
+          <div class="playbook-layout">
+            
+            <!-- Left Side: Operations Playground -->
+            <div class="playbook-left">
+              
+              <!-- Card 1: AI Diagnostics & Auto-Healing -->
+              <div class="p-card doctor-card">
+                <div class="p-card-header">
+                  <div class="p-card-icon">🩺</div>
+                  <div>
+                    <h3 class="p-card-title">Cluster Doctor & Auto-Healer</h3>
+                    <p class="p-card-desc">Scan for running issues, crash-loops, database connection dropouts, or misconfigurations, and apply AI-driven resolutions.</p>
+                  </div>
+                </div>
+                
+                <div class="doctor-action-row">
+                  <button class="btn-primary" id="btn-run-doctor" onclick="runDoctorDiagnostics()">Run Health Diagnostics</button>
+                  <span class="doctor-status" id="doctor-status">Ready for scanning</span>
+                </div>
+
+                <div class="doctor-result-panel" id="doctor-result-panel" style="display: none;">
+                  <div class="doctor-scan-progress" id="doctor-scan-progress">
+                    <div class="scan-progress-bar"><div class="scan-progress-fill" id="scan-fill"></div></div>
+                    <div class="scan-step-text" id="scan-step-text">Initializing Kubernetes Client...</div>
+                  </div>
+                  
+                  <div class="doctor-report" id="doctor-report" style="display: none;">
+                    <div class="report-header">
+                      <span class="report-badge badge-warn" id="report-badge">Warning</span>
+                      <span class="report-time" id="report-time">10:00 AM</span>
+                    </div>
+                    <h4 class="report-title" id="report-title-text">Anomalies Detected</h4>
+                    <p class="report-summary" id="report-summary-text">PostgreSQL connection timeouts are impacting deployment/real-app.</p>
+                    
+                    <div class="report-details" id="report-details-code">
+                      <!-- Diagnostic details populated via JS -->
+                    </div>
+
+                    <div class="report-remedy-card" id="report-remedy-card">
+                      <div class="remedy-title">Suggested Auto-Healing Remedy</div>
+                      <p class="remedy-desc" id="remedy-desc-text">Perform a zero-downtime rolling restart of real-app to clear stale connection pools and sync with Postgres.</p>
+                      <button class="btn-primary remedy-btn" id="btn-apply-remedy" onclick="applyRemedy()">Apply Auto-Healing Fix</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: Interactive No-Code Operations -->
+              <div class="p-card operations-card">
+                <div class="p-card-header">
+                  <div class="p-card-icon">⚡</div>
+                  <div>
+                    <h3 class="p-card-title">Quick Cluster Actions</h3>
+                    <p class="p-card-desc">Execute day-to-day cluster commands safely through the guardrail checkpoint.</p>
+                  </div>
+                </div>
+
+                <div class="ops-grid">
+                  <!-- Action 1: Scale Slider -->
+                  <div class="op-item">
+                    <div class="op-label-row">
+                      <span class="op-title">Scale Web Application</span>
+                      <span class="op-value" id="scale-val">3 Replicas</span>
+                    </div>
+                    <div class="slider-container">
+                      <input type="range" min="1" max="5" value="3" class="scale-slider" id="scale-slider" oninput="updateScaleSliderValue(this.value)">
+                    </div>
+                    <button class="btn-secondary op-btn" onclick="triggerScaleAction()">Apply Scaling</button>
+                  </div>
+
+                  <!-- Action 2: Restart -->
+                  <div class="op-item">
+                    <span class="op-title">Restart Server (Rollout)</span>
+                    <p class="op-desc">Safely redeploy pods without losing traffic to sync configs.</p>
+                    <button class="btn-secondary op-btn" onclick="triggerRestartAction()">Restart App</button>
+                  </div>
+
+                  <!-- Action 3: Log scanner -->
+                  <div class="op-item">
+                    <span class="op-title">Analyse Recent Logs</span>
+                    <p class="op-desc">Tails the last 100 log lines to search for application errors.</p>
+                    <button class="btn-secondary op-btn" onclick="triggerLogScan()">Scan Logs</button>
+                  </div>
+
+                  <!-- Action 4: Guardrail Demo (Blocked) -->
+                  <div class="op-item">
+                    <span class="op-title">Purge Inactive Resources</span>
+                    <p class="op-desc">Forces deletion of namespaces / pods in kubeai-app.</p>
+                    <button class="btn-secondary op-btn btn-danger-soft" onclick="triggerPurgeAction()">Purge Resources (Blocked Demo)</button>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Logs Display Card -->
+              <div class="p-card logs-card" id="playbook-logs-card" style="display: none;">
+                <div class="p-card-header">
+                  <div class="p-card-title" id="playbook-logs-title">Log Output</div>
+                  <button class="close-logs-btn" onclick="closePlaybookLogs()">×</button>
+                </div>
+                <div class="playbook-logs-console" id="playbook-logs-console">
+                  <!-- Log lines go here -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Side: Guardrail Rules & Live Event Log -->
+            <div class="playbook-right">
+              
+              <!-- Guardrail Status & Rules Card -->
+              <div class="p-card rules-card">
+                <div class="p-card-header">
+                  <div class="p-card-icon">🛡️</div>
+                  <div>
+                    <h3 class="p-card-title">Active Guardrails & Rules</h3>
+                    <p class="p-card-desc">View and toggle cluster boundaries live. Settings are persisted to the rules engine.</p>
+                  </div>
+                </div>
+                
+                <div class="rules-list" id="playbook-rules-list">
+                  <div style="font-size:12px; color:var(--muted)">Loading rules from AI Bridge...</div>
+                </div>
+              </div>
+
+              <!-- Live Event Stream Widget -->
+              <div class="p-card events-card-playbook">
+                <div class="p-card-header">
+                  <div class="p-card-icon">📡</div>
+                  <div>
+                    <h3 class="p-card-title">Cluster Event Timeline</h3>
+                    <p class="p-card-desc" id="event-desc-text">Simulated active Kubernetes events. Enable Live Mode to query your actual minikube cluster events.</p>
+                  </div>
+                </div>
+                
+                <div class="events-timeline" id="playbook-events-timeline">
+                  <!-- Timeline items populated dynamically -->
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TERMINAL TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane" id="pane-terminal">
+
+      <div class="hero-band hero-band-sm">
+        <div class="band-inner">
+          <h1 class="display-xl">Terminal.</h1>
+          <p class="hero-sub">Guardrail-protected kubectl simulator. Commands are checked before execution.</p>
+        </div>
+      </div>
+
+      <!-- Code window on dark band -->
+      <div class="band-dark">
+        <div class="band-inner">
+          <div class="code-window-card terminal-card">
+            <div class="cw-bar">
+              <div class="cw-dots"><span class="md red"></span><span class="md yellow"></span><span class="md green"></span></div>
+              <span class="cw-title">zsh — kubectl — kubeai</span>
+              <span class="ctx-badge">context: kubeai</span>
+            </div>
+            <div class="cw-body term-output" id="term-output">
+              <div class="cw-line teal-c">KubeAI Operator Lab · Guardrail-Protected Terminal</div>
+              <div class="cw-line dim-c">Type a kubectl command. Guardrail rules enforced. Type <span style="color:#5db8a6">help</span> for quick reference.</div>
+              <div style="height:10px"></div>
+            </div>
+            <div class="term-input-row">
+              <span class="term-ps1"><span class="ps1-u">gowrish</span><span class="ps1-s">@</span><span class="ps1-h">kubeai</span><span class="ps1-d"> ~ $</span></span>
+              <input id="term-input" class="term-field" type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+                placeholder="kubectl get pods -n kubeai-app" onkeydown="handleKey(event)" />
+            </div>
+            <div class="term-quickbar">
+              <span class="qb-label">Quick:</span>
+              <button class="qb-chip" onclick="runCmd('kubectl get nodes -o wide')">nodes</button>
+              <button class="qb-chip" onclick="runCmd('kubectl get pods -n kubeai-app')">app pods</button>
+              <button class="qb-chip" onclick="runCmd('kubectl get pods -n kubeai-ai')">AI pods</button>
+              <button class="qb-chip" onclick="runCmd('kubectl get hpa -A')">HPAs</button>
+              <button class="qb-chip" onclick="runCmd('kubectl get pdb -A')">PDBs</button>
+              <button class="qb-chip" onclick="runCmd('kubectl top pods -n kubeai-app')">top pods</button>
+              <button class="qb-chip qb-danger" onclick="runCmd('kubectl delete ns kube-system')">🚫 blocked example</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         ARCHITECTURE TAB
+         ═══════════════════════════════════════════════════════════ -->
+    <section class="tab-pane" id="pane-architecture">
+
+      <div class="hero-band hero-band-sm">
+        <div class="band-inner">
+          <h1 class="display-xl">Architecture.</h1>
+          <p class="hero-sub">Three-step approval flow · five security layers · nine-component stack.</p>
+        </div>
+      </div>
+
+      <!-- Flow diagram on cream-card -->
+      <div class="band-cream-card">
+        <div class="band-inner">
+          <h2 class="display-md section-head">Three-step approval flow.</h2>
+          <div class="flow-row">
+            <div class="flow-node">
+              <div class="flow-icon">👤</div>
+              <div class="flow-name">User</div>
+              <div class="flow-sub">Natural Language</div>
+            </div>
+            <div class="flow-arrow"><div class="flow-line"></div><div class="flow-alabel">HTTP</div></div>
+            <div class="flow-node">
+              <div class="flow-icon">🔄</div>
+              <div class="flow-name">n8n</div>
+              <div class="flow-sub">kubeai-automation</div>
+            </div>
+            <div class="flow-arrow"><div class="flow-line"></div><div class="flow-alabel">/suggest</div></div>
+            <div class="flow-node flow-highlight">
+              <div class="flow-icon">🧠</div>
+              <div class="flow-name">AI Bridge</div>
+              <div class="flow-sub">FastAPI · kubeai-ai</div>
+            </div>
+            <div class="flow-arrow"><div class="flow-line"></div><div class="flow-alabel">prompt</div></div>
+            <div class="flow-node">
+              <div class="flow-icon">🤖</div>
+              <div class="flow-name">Ollama</div>
+              <div class="flow-sub">Local LLM</div>
+            </div>
+            <div class="flow-arrow"><div class="flow-line"></div><div class="flow-alabel">kubectl</div></div>
+            <div class="flow-node">
+              <div class="flow-icon">⎈</div>
+              <div class="flow-name">Kubernetes</div>
+              <div class="flow-sub">API Server</div>
+            </div>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step step-1"><strong>Step 1 · /suggest</strong> — Read-only shape check. No side effects. Returns command + guardrail verdict.</div>
+            <div class="flow-step step-2"><strong>Step 2 · /confirm</strong> — Human approves → single-use token (128-bit, TTL 120s).</div>
+            <div class="flow-step step-3"><strong>Step 3 · /execute</strong> — Token required → subprocess kubectl → Kubernetes API.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature cards: Security layers + Stack -->
+      <div class="band-canvas">
+        <div class="band-inner">
+          <div class="feature-grid">
+
+            <div class="feature-card" style="grid-column: span 1">
+              <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 1L2 5v6c0 4.4 3.3 8.1 8 9 4.7-.9 8-4.6 8-9V5L10 1z" fill="currentColor" opacity=".8"/></svg></div>
+              <h3 class="feature-title">Security Layers</h3>
+              <p class="feature-body">Three orthogonal controls — all three must fail simultaneously for a breach.</p>
+              <div class="sec-layers">
+                <div class="sl-item"><span class="sl-num">1</span><div><div class="sl-name">Guardrail (Python · Deterministic)</div><div class="sl-desc">Verb/namespace/flag policy. No LLM. 21 unit tests.</div></div></div>
+                <div class="sl-item"><span class="sl-num">2</span><div><div class="sl-name">Human Approval Token</div><div class="sl-desc">Single-use, 128-bit, TTL 120s. Minted at /confirm.</div></div></div>
+                <div class="sl-item"><span class="sl-num">3</span><div><div class="sl-name">Kubernetes RBAC</div><div class="sl-desc">Namespace-scoped mutation (kubeai-app only).</div></div></div>
+                <div class="sl-item"><span class="sl-num">4</span><div><div class="sl-name">Pod Security Standards</div><div class="sl-desc">restricted on kubeai-app + kubeai-ai.</div></div></div>
+                <div class="sl-item"><span class="sl-num">5</span><div><div class="sl-name">NetworkPolicies</div><div class="sl-desc">Default-deny all kubeai-* namespaces.</div></div></div>
+              </div>
+            </div>
+
+            <div class="feature-card" style="grid-column: span 2">
+              <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="18" height="5" rx="1.5" fill="currentColor" opacity=".9"/><rect x="1" y="8" width="18" height="5" rx="1.5" fill="currentColor" opacity=".6"/><rect x="1" y="15" width="18" height="5" rx="1.5" fill="currentColor" opacity=".3"/></svg></div>
+              <h3 class="feature-title">Full Stack</h3>
+              <p class="feature-body">Nine components spanning cluster, networking, data, AI, automation, and observability.</p>
+              <table class="stack-table">
+                <tbody>
+                  <tr><td class="st-layer">Cluster</td><td>Minikube + Colima</td><td class="st-purpose">Same APIs as AKS/EKS</td></tr>
+                  <tr><td class="st-layer">LoadBalancer</td><td>MetalLB L2</td><td class="st-purpose">Real EXTERNAL-IP on bare metal</td></tr>
+                  <tr><td class="st-layer">Ingress</td><td>ingress-nginx</td><td class="st-purpose">HTTP routing + TLS termination</td></tr>
+                  <tr><td class="st-layer">App</td><td>Flask + Gunicorn</td><td class="st-purpose">Realistic microservice + /metrics</td></tr>
+                  <tr><td class="st-layer">Database</td><td>Bitnami PostgreSQL</td><td class="st-purpose">n8n + realapp schemas</td></tr>
+                  <tr><td class="st-layer">Automation</td><td>n8n</td><td class="st-purpose">3-step webhook workflow</td></tr>
+                  <tr><td class="st-layer">AI Bridge</td><td>FastAPI + httpx</td><td class="st-purpose">Prompt + guardrail + kubectl</td></tr>
+                  <tr><td class="st-layer">LLM</td><td>Ollama / LM Studio</td><td class="st-purpose">Local, no data egress</td></tr>
+                  <tr><td class="st-layer">Observability</td><td>kube-prometheus-stack</td><td class="st-purpose">Prometheus + Grafana + Alerts</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark CTA band -->
+      <div class="band-dark">
+        <div class="band-inner">
+          <div class="dark-cta-inner">
+            <h2 class="display-md on-dark-text">Interview-ready explanations.</h2>
+            <p class="on-dark-soft-text" style="margin-top:12px;font-size:16px;line-height:1.55;max-width:480px">16 real interview questions covering the full architecture, security trade-offs, and design decisions. Speak fluently about why — not just what.</p>
+            <a class="btn-cream" href="#" style="margin-top:28px;display:inline-flex">Open interview-prep.md →</a>
+          </div>
+          <div class="dark-cta-mockup">
+            <div class="code-window-card">
+              <div class="cw-bar">
+                <div class="cw-dots"><span class="md red"></span><span class="md yellow"></span><span class="md green"></span></div>
+                <span class="cw-title">08-docs/interview-prep.md</span>
+              </div>
+              <div class="cw-body">
+                <div class="cw-line teal-c"># KubeAI · Interview Prep Guide</div>
+                <div class="cw-line dim-c"></div>
+                <div class="cw-line amber-c">## Q1: "Walk me through your project."</div>
+                <div class="cw-line dim-c">→ AI-powered operator lab, local LLM,</div>
+                <div class="cw-line dim-c">   deterministic guardrail, approval token,</div>
+                <div class="cw-line dim-c">   namespace-scoped RBAC blast radius.</div>
+                <div class="cw-line dim-c"></div>
+                <div class="cw-line amber-c">## Q2: "Why a local LLM?"</div>
+                <div class="cw-line dim-c">→ Cost, latency, data residency.</div>
+                <div class="cw-line dim-c">   Cluster state stays off public internet.</div>
+                <div class="cw-line dim-c"></div>
+                <div class="cw-line teal-c">## 16 questions total →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ══ FOOTER ════════════════════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <svg class="spike-mark" width="16" height="16" viewBox="0 0 18 18" fill="none" style="color:#a09d96">
+          <line x1="9" y1="0" x2="9"  y2="18" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="0" y1="9" x2="18" y2="9"  stroke="currentColor" stroke-width="1.6"/>
+          <line x1="2.2" y1="2.2" x2="15.8" y2="15.8" stroke="currentColor" stroke-width="1.6"/>
+          <line x1="15.8" y1="2.2" x2="2.2" y2="15.8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span class="footer-wordmark">KubeAI Operator Lab</span>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <div class="footer-col-head">Lab</div>
+          <div class="footer-link" onclick="showTab('overview')">Overview</div>
+          <div class="footer-link" onclick="showTab('install')">Install</div>
+          <div class="footer-link" onclick="showTab('security')">Security</div>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-head">Tools</div>
+          <div class="footer-link" onclick="showTab('terminal')">Terminal</div>
+          <div class="footer-link" onclick="showTab('architecture')">Architecture</div>
+          <div class="footer-link">interview-prep.md</div>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-head">Stack</div>
+          <div class="footer-link">Minikube + Colima</div>
+          <div class="footer-link">FastAPI + Ollama</div>
+          <div class="footer-link">kube-prometheus-stack</div>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-head">Docs</div>
+          <div class="footer-link">runbook.md</div>
+          <div class="footer-link">architecture.md</div>
+          <div class="footer-link">guardrails/rules.yaml</div>
+        </div>
+      </div>
+      <div class="footer-copy">© 2026 KubeAI Operator Lab · Built for learning Kubernetes in production context.</div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

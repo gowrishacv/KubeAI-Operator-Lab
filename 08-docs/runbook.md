@@ -6,9 +6,15 @@ Step-by-step bring-up for the full lab (cluster → app → data → monitoring 
 
 ```bash
 brew install colima minikube kubectl helm ollama python@3.12 jq
+# Kubernetes productivity tools (k9s, kubectx/kubens, stern, fzf, popeye)
+brew install k9s kubectx stern fzf
+brew install derailed/popeye/popeye
+
 brew services start ollama
 ollama pull llama3.1:8b
 ```
+
+See [Kubernetes Productivity Tools](kubernetes-productivity-tools.md) for details on using these tools to monitor and manage the lab cluster.
 
 LM Studio is optional. If you want to switch the bridge backend:
 

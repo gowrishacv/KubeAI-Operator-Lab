@@ -8,6 +8,7 @@ Bootstraps Minikube on Colima with the namespaces the rest of the lab expects.
 - Minikube (`brew install minikube`)
 - kubectl (`brew install kubectl`)
 - Helm (`brew install helm`)
+- Kubernetes Productivity Tools (`brew install k9s kubectx stern fzf kubecolor kubescape krew`, `brew install derailed/popeye/popeye`, and `brew install FairwindsOps/tap/pluto`)
 
 ## Run
 

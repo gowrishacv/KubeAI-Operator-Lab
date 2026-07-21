@@ -1,0 +1,120 @@
+---
+# ──────────────────────────────────────────────────────────────────────────────
+# PersistentVolumeClaim — SQLite data + monitor config survive pod restarts
+# ──────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uptime-kuma-data
+  namespace: kubeai-uptime
+  labels:
+    app: uptime-kuma
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  # Uses Minikube's default 'standard' StorageClass (hostpath provisioner).
+  # Remove storageClassName to use cluster default.
+  storageClassName: standard
+
+---
+# ──────────────────────────────────────────────────────────────────────────────
+# Deployment
+# ──────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uptime-kuma
+  namespace: kubeai-uptime
+  labels:
+    app: uptime-kuma
+spec:
+  replicas: 1
+  # Uptime Kuma uses SQLite which cannot be shared across replicas
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: uptime-kuma
+  template:
+    metadata:
+      labels:
+        app: uptime-kuma
+    spec:
+      securityContext:
+        # fsGroup ensures the PVC mount is writable by the node user (uid 1000)
+        # that Uptime Kuma drops to after its root entrypoint chown completes.
+        # runAsNonRoot is intentionally omitted: the entrypoint briefly runs as
+        # root to chown /app/data, then exec's the app as user 1000.
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: uptime-kuma
+          # Uptime Kuma v2 — major release (Oct 2025). Migrates 1.x SQLite data on first start.
+          image: louislam/uptime-kuma:2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3001
+              protocol: TCP
+          env:
+            - name: UPTIME_KUMA_PORT
+              value: "3001"
+          # Note: container-level securityContext is intentionally omitted.
+          # The entrypoint runs as root briefly to chown /app/data and calls
+          # setpriv to switch to uid 1000 — this requires CHOWN, SETUID, and
+          # SETGID capabilities. Dropping ALL breaks the user-switch.
+          # The namespace PSS label is 'warn' (not 'enforce'), so the warning
+          # is accepted. seccompProfile:RuntimeDefault at pod level still applies.
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: uptime-kuma-data
+
+---
+# ──────────────────────────────────────────────────────────────────────────────
+# Service — ClusterIP; exposed via port-forward and optionally via Ingress
+# ──────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: uptime-kuma
+  namespace: kubeai-uptime
+  labels:
+    app: uptime-kuma
+spec:
+  type: ClusterIP
+  selector:
+    app: uptime-kuma
+  ports:
+    - name: http
+      port: 3001
+      targetPort: http
+      protocol: TCP

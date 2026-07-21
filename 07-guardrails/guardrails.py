@@ -113,8 +113,8 @@ class Guardrail:
         if not argv:
             return Decision(False, None, None, None, [], ["empty command"])
 
-        if argv[0] != "kubectl":
-            return Decision(False, None, None, None, argv, ["only kubectl is allowed"])
+        if argv[0] not in ("kubectl", "prometheus-query"):
+            return Decision(False, None, None, None, argv, ["only kubectl and prometheus-query are allowed"])
 
         verb = self._find_verb(argv)
         if verb is None:
@@ -130,7 +130,7 @@ class Guardrail:
             reasons.append(f"verb '{verb}' is not in allowlist")
 
         # 2. Namespace checks
-        if self.rules.require_namespace and not namespace and self._needs_namespace(argv):
+        if self.rules.require_namespace and not namespace and self._needs_namespace(argv, resource):
             reasons.append("namespace is required (-n / --namespace)")
         if namespace and namespace in self.rules.protected_namespaces:
             reasons.append(f"namespace '{namespace}' is protected")
@@ -179,6 +179,8 @@ class Guardrail:
 
     @staticmethod
     def _find_verb(argv: list[str]) -> str | None:
+        if argv[0] == "prometheus-query":
+            return "prometheus-query"
         # skip flags between 'kubectl' and the verb, e.g. kubectl --context X get ...
         i = 1
         while i < len(argv):
@@ -195,6 +197,8 @@ class Guardrail:
 
     @staticmethod
     def _find_resource(argv: list[str], verb: str) -> str | None:
+        if argv[0] == "prometheus-query":
+            return None
         seen_verb = False
         i = 1
         while i < len(argv):
@@ -228,12 +232,21 @@ class Guardrail:
         return None
 
     @staticmethod
-    def _needs_namespace(argv: list[str]) -> bool:
+    def _needs_namespace(argv: list[str], resource: str | None = None) -> bool:
+        if argv[0] == "prometheus-query":
+            return False
         # cluster-scoped commands are exempt
         exempt_verbs = {"version", "cluster-info", "config", "api-resources", "api-versions"}
         for tok in argv[1:]:
             if not tok.startswith("-"):
-                return tok not in exempt_verbs
+                if tok in exempt_verbs:
+                    return False
+                break
+        if resource:
+            base_res = resource.split("/", 1)[0].lower()
+            cluster_scoped = {"nodes", "node", "namespaces", "namespace", "ns", "persistentvolumes", "pv", "clusterroles", "clusterrolebindings"}
+            if base_res in cluster_scoped:
+                return False
         return True
 
     @staticmethod

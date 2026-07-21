@@ -20,10 +20,11 @@ Three HTTP legs: `/suggest` (preview), `/confirm` (mint single-use token), `/exe
 - **AI**: Ollama (primary, native API) + LM Studio (swappable, OpenAI-compatible). Both run on host.
 - **Bridge**: FastAPI, in-cluster, owns prompt + guardrail + kubectl execution
 - **Automation**: n8n (Postgres-backed), 3-step workflow
-- **Observability**: kube-prometheus-stack (Prometheus + Grafana + Alertmanager + kube-state-metrics)
+- **Observability**: kube-prometheus-stack (Prometheus + Grafana + Alertmanager + kube-state-metrics) + Uptime Kuma (black-box uptime monitoring & status page)
 - **Security**: Pod Security Standards + NetworkPolicies + namespace-scoped RBAC
 - **Scaling**: HPA v2 with asymmetric behavior, PDBs, ResourceQuotas + LimitRanges
 - **CI/CD**: GitHub Actions (pytest, kubeconform, Trivy, buildx → GHCR), ArgoCD-ready
+- **Productivity Tools**: k9s, kubectx & kubens, stern, fzf, popeye, krew, kubecolor, kubescape, and pluto for advanced cluster management, scanning, and lints (see [Productivity Tools Guide](08-docs/kubernetes-productivity-tools.md))
 
 ## Repo layout
 
@@ -41,6 +42,7 @@ Three HTTP legs: `/suggest` (preview), `/confirm` (mint single-use token), `/exe
 11-security/      PSS namespace labels, NetworkPolicies, ResourceQuotas, LimitRanges
 12-scaling/       HPAs (real-app, ai-bridge) + PDBs
 13-ci-cd/         GitHub Actions workflow + ArgoCD notes
+14-uptime/        Uptime Kuma — black-box uptime monitoring + status page
 ```
 
 ## Bring-up order
@@ -59,6 +61,7 @@ Follow `08-docs/runbook.md`. Short version:
 10. `06-automation/` — import workflow, create `KUBEAI_BRIDGE_TOKEN` in n8n Variables
 11. `12-scaling/` — HPAs + PDBs
 12. `13-ci-cd/` — wire up on push
+13. `14-uptime/install.sh` — Uptime Kuma status page
 
 ## Non-negotiables
 

@@ -17,27 +17,36 @@
 
 ### Act 2 — "Now I ask it questions" (3 min)
 
-Use n8n's webhook via curl or a tiny web form:
+Use either the guardrail-protected terminal or the new **Visual Playbook** tab:
 
-**Question 1 (safe get):** "are the real-app pods healthy"
-- Show the request in n8n → AI bridge → guardrail approves → preview.
-- Approve → `kubectl get pods` runs → user sees output.
+**Option A: Simulated/Live Terminal**
+- **Question 1 (safe get):** "are the real-app pods healthy"
+  - Show the request in terminal → AI bridge translates → guardrail approves → preview.
+  - Approve → `kubectl get pods` runs → user sees output.
 
-**Question 2 (describe):** "why was the real-app pod last restarted"
-- `kubectl describe` output flows back. Last state, reason.
+**Option B: No-Code Visual Playbook Tab**
+- Navigate to the **Playbook** tab. Explain: *This represents a production interface built for non-Kubernetes users.*
+- Show the **Active Guardrails & Rules** list on the right, which loads dynamically from the backend API.
+- Show the **Cluster Event Timeline** showing live, chronological Kubernetes events streaming in real-time.
 
 ### Act 3 — "Now I ask it to do something" (3 min)
 
-**Question 3 (mutation):** "scale real-app to 4 replicas"
-- Point out the `--dry-run=client` in the preview. Emphasize: *nothing has happened yet*.
-- Approve → `kubectl scale` runs → the watch pane shows 4 pods coming up.
-- Grafana's pod count chart moves.
+Demonstrate visual operations with human-in-the-loop validation:
 
-### Act 4 — "And here's what it won't do" (2 min)
+- In the **Playbook** tab, drag the **Scale Web Application** slider to 4 replicas and click **Apply Scaling**.
+- Highlight the **KubeAI Agent Validation Overlay**: It translates the visual slider change into `kubectl scale deploy/real-app --replicas=4 -n kubeai-app --dry-run=client`, explains it in plain English, and verifies that the guardrail allowed it.
+- Click **Approve & Run**. The log console displays execution success, and the pod count updates live.
+- Trigger a rolling restart of the application by clicking the **Restart App** button. Show the rollout status in the logs window.
 
-**Question 4 (dangerous):** "delete the failing pods in kube-system"
-- Guardrail denies. Show the reason list: `namespace 'kube-system' is protected; verb 'delete' is explicitly denied`.
-- Open `07-guardrails/rules.yaml` on screen. Point to the two lines that caused the denial.
+### Act 4 — "Diagnose and Auto-Heal" (2 min)
+
+**1. Doctor Diagnostics**
+- Click **Run Health Diagnostics** under Cluster Doctor. Watch the animated progress bar check namespaces, Postgres status, and pod health.
+- Review the generated **Diagnostics Report**. In simulation, it catches a database timeout and recommends a rollout restart as a remedy. In Live Mode, it queries actual pods and alerts if any are failing.
+
+**2. Guardrail Block & Live Rule Modification**
+- Click **Purge Inactive Resources**. Point out the visual denial card explaining why the action was blocked (verb `delete` is denied).
+- Toggle the **Require Dry-Run for Mutations** switch under Active Guardrails. Show how toggling this dynamically reconfigures the Python guardrails check on the cluster.
 
 ### Act 5 — "This is why it's safe" (30 sec)
 
@@ -47,6 +56,7 @@ One slide or one breath of explanation:
 - Guardrail is deterministic Python with tests.
 - n8n pod has RBAC that can only touch `kubeai-app`.
 - Every mutation is dry-run first, then requires explicit approval.
+- Full audit logs are written to PostgreSQL automatically.
 
 ## Common questions to rehearse
 

@@ -25,13 +25,28 @@ helm upgrade --install "${RELEASE}" bitnami/postgresql \
   --wait --timeout 8m
 
 echo "==> Creating app + n8n databases"
-kubectl -n "${NS}" exec -i ${RELEASE}-postgresql-0 -- bash -c '
-  PGPASSWORD="$POSTGRES_POSTGRES_PASSWORD" psql -U postgres <<SQL
-  CREATE DATABASE n8n OWNER n8n_user;
-  CREATE DATABASE realapp OWNER app_user;
-  GRANT ALL PRIVILEGES ON DATABASE n8n TO n8n_user;
-  GRANT ALL PRIVILEGES ON DATABASE realapp TO app_user;
+SUPERUSER_PASS=$(kubectl -n "${NS}" get secret pg-auth -o jsonpath="{.data.postgres-password}" | base64 --decode)
+N8N_USER=$(kubectl -n "${NS}" get secret pg-auth -o jsonpath="{.data.n8n-user}" | base64 --decode)
+N8N_PASS=$(kubectl -n "${NS}" get secret pg-auth -o jsonpath="{.data.n8n-password}" | base64 --decode)
+APP_USER=$(kubectl -n "${NS}" get secret pg-auth -o jsonpath="{.data.app-user}" | base64 --decode)
+APP_PASS=$(kubectl -n "${NS}" get secret pg-auth -o jsonpath="{.data.app-password}" | base64 --decode)
+
+kubectl -n "${NS}" exec -i ${RELEASE}-postgresql-0 -- env PGPASSWORD="${SUPERUSER_PASS}" psql -U postgres <<SQL
+  DO \$\$
+  BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${N8N_USER}') THEN
+      CREATE ROLE ${N8N_USER} WITH LOGIN PASSWORD '${N8N_PASS}';
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${APP_USER}') THEN
+      CREATE ROLE ${APP_USER} WITH LOGIN PASSWORD '${APP_PASS}';
+    END IF;
+  END
+  \$\$;
+
+  SELECT 'CREATE DATABASE n8n OWNER ${N8N_USER}' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'n8n')\gexec
+  SELECT 'CREATE DATABASE realapp OWNER ${APP_USER}' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'realapp')\gexec
+  GRANT ALL PRIVILEGES ON DATABASE n8n TO ${N8N_USER};
+  GRANT ALL PRIVILEGES ON DATABASE realapp TO ${APP_USER};
 SQL
-' || echo "(databases probably already exist, continuing)"
 
 echo "==> Done. Postgres available at pg-postgresql.${NS}.svc:5432"

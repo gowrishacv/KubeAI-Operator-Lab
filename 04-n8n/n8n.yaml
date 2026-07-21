@@ -34,7 +34,7 @@ metadata:
   namespace: kubeai-automation
   labels:
     app: n8n
-spec:º
+spec:
   replicas: 1
   strategy:
     type: Recreate
@@ -50,7 +50,7 @@ spec:º
         fsGroup: 1000
       containers:
         - name: n8n
-          image: docker.n8n.io/n8nio/n8n:1.121.0
+          image: docker.n8n.io/n8nio/n8n:2.29.5
           ports:
             - name: http
               containerPort: 5678
@@ -73,20 +73,30 @@ spec:º
               value: "UTC"
             - name: N8N_BASIC_AUTH_ACTIVE
               value: "true"
+            - name: N8N_SECURE_COOKIE
+              value: "false"
+            - name: N8N_PROXY_HOPS
+              value: "1"
             - name: EXECUTIONS_DATA_PRUNE
               value: "true"
             - name: EXECUTIONS_DATA_MAX_AGE
               value: "168" # hours = 7 days
+            - name: N8N_RUNNERS_ENABLED
+              value: "true"
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=1280"
+            - name: N8N_BLOCK_ENV_ACCESS_IN_NODE
+              value: "false"
           volumeMounts:
             - name: data
               mountPath: /home/node/.n8n
           resources:
             requests:
-              cpu: "100m"
-              memory: "256Mi"
-            limits:
-              cpu: "500m"
+              cpu: "200m"
               memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1536Mi"
           readinessProbe:
             httpGet:
               path: /healthz
@@ -123,6 +133,11 @@ kind: Ingress
 metadata:
   name: n8n
   namespace: kubeai-automation
+  annotations:
+    # WebSocket + long-connection support for n8n v1.x push/SSE
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 spec:
   ingressClassName: nginx
   rules:

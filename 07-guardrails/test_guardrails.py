@@ -131,3 +131,17 @@ def test_cluster_info_allowed_without_namespace(guard):
     # That's expected: we default-deny unknown verbs.
     d = guard.check("kubectl cluster-info")
     assert not d.allowed
+
+
+def test_prometheus_query_allowed(guard):
+    d = guard.check('prometheus-query "up"')
+    assert d.allowed, d.reasons
+    assert d.verb == "prometheus-query"
+    assert d.namespace is None
+
+
+def test_get_nodes_allowed_without_namespace(guard):
+    d = guard.check("kubectl get nodes")
+    assert d.allowed, d.reasons
+    assert d.verb == "get"
+    assert d.resource == "nodes"

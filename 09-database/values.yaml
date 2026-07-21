@@ -27,7 +27,7 @@ primary:
     runAsUser: 1001
     runAsNonRoot: true
     allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: false  # postgres needs writable /tmp etc.
+    readOnlyRootFilesystem: false # postgres needs writable /tmp etc.
     capabilities:
       drop: ["ALL"]
 
@@ -36,7 +36,8 @@ metrics:
   serviceMonitor:
     enabled: true
     labels:
-      release: kps  # so kube-prometheus-stack picks it up
+      release: kps # so kube-prometheus-stack picks it up
+
 
 # Separate users per consumer. Least privilege per DB.
 # Those users are created by the secrets.yaml, passwords mounted via the secret.
